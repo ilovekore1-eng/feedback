@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>쑥쑥 글쓰기 - 3학년 글쓰기 친구</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg:#fff8ec; --paper:#ffffff; --ink:#3b3226; --soft:#8a7b66;
+    --green:#4caf6d; --green-d:#2f8a50; --yellow:#ffd25e; --orange:#ff9f5a;
+    --blue:#5aa9ff; --pink:#ff7aa2; --line:#f0e2c8; --shadow:0 6px 0 rgba(0,0,0,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Gowun Dodum",sans-serif;font-size:18px;line-height:1.6}
+  h1,h2,h3,.jua,button,.tab{font-family:"Jua",sans-serif;font-weight:400}
+  button{cursor:pointer;border:none;border-radius:14px;padding:12px 20px;font-size:19px;transition:transform .08s}
+  button:active{transform:translateY(2px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  input,textarea{font-family:inherit;font-size:19px;color:var(--ink);border:3px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;background:#fffdf8;outline:none}
+  input:focus,textarea:focus{border-color:var(--yellow)}
+  .hidden{display:none !important}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:var(--green);color:#fff}
+  header h1{margin:0;font-size:28px}
+  header .who{display:flex;gap:10px;align-items:center;font-size:18px}
+  header button{background:rgba(255,255,255,.22);color:#fff;padding:8px 14px;font-size:16px}
+  .demo-banner{background:#fff1c2;color:#7a5a00;text-align:center;font-size:15px;padding:6px}
+
+  .wrap{max-width:1100px;margin:0 auto;padding:22px}
+  .card{background:var(--paper);border-radius:22px;padding:24px;box-shadow:var(--shadow);border:3px solid var(--line)}
+
+  /* 로그인 */
+  #login{max-width:440px;margin:50px auto;text-align:center}
+  #login .big{font-size:64px;line-height:1}
+  #login h2{font-size:30px;margin:8px 0 4px}
+  #login p{color:var(--soft);margin:0 0 18px}
+  #login label{display:block;text-align:left;font-family:"Jua";margin:12px 0 6px}
+  #pin{letter-spacing:12px;text-align:center;font-size:26px}
+  .btn-main{background:var(--green);color:#fff;width:100%;margin-top:20px;font-size:22px;box-shadow:0 4px 0 var(--green-d)}
+
+  /* 탭 */
+  .tabs{display:flex;gap:10px;margin-bottom:18px}
+  .tab{flex:0 0 auto;background:#fff;border:3px solid var(--line);color:var(--soft);font-size:20px}
+  .tab.on{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+
+  /* 글쓰기 */
+  .write-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}
+  @media (max-width:860px){.write-grid{grid-template-columns:1fr}}
+  .topics{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+  .chip{background:#fff4de;border:2px dashed var(--orange);color:#b35a12;padding:6px 12px;font-size:16px;border-radius:999px}
+  #title{font-family:"Jua";font-size:22px;margin-bottom:10px}
+  #content{min-height:340px;resize:vertical;line-height:2;
+    background-image:linear-gradient(transparent 37px,#f3e6cd 38px);background-size:100% 38px;background-attachment:local}
+  .meta{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;margin:6px 4px 14px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn-save{background:#fff;border:3px solid var(--green);color:var(--green-d)}
+  .btn-ai{background:var(--blue);color:#fff;box-shadow:0 4px 0 #3a86d6;flex:1}
+  .btn-new{background:#fff;border:3px solid var(--line);color:var(--soft)}
+  .editing{font-size:15px;color:var(--blue);margin-bottom:6px}
+
+  /* 피드백 */
+  #fb-empty{text-align:center;color:var(--soft);padding:40px 10px}
+  #fb-empty .big{font-size:60px}
+  .loading{text-align:center;padding:50px 10px}
+  .dots span{display:inline-block;width:14px;height:14px;margin:0 4px;border-radius:50%;background:var(--blue);animation:b 1s infinite}
+  .dots span:nth-child(2){animation-delay:.15s;background:var(--yellow)}
+  .dots span:nth-child(3){animation-delay:.3s;background:var(--pink)}
+  @keyframes b{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  .stars{font-size:34px;text-align:center;letter-spacing:4px}
+  .stars-label{text-align:center;color:var(--soft);font-size:15px;margin-bottom:10px}
+  .fb-box{border-radius:16px;padding:14px 16px;margin:12px 0}
+  .fb-box h3{margin:0 0 6px;font-size:20px}
+  .fb-box ul{margin:4px 0 0;padding-left:22px}
+  .praise{background:#eaf8ef}
+  .tips{background:#eef5ff}
+  .spell{background:#fff0f4}
+  .next{background:#fff6dc}
+  .care{background:#f3ecff;border:2px solid #b99cff}
+  .ex{display:block;color:#3a6fb0;font-size:16px;margin-top:2px}
+  .sp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0}
+  .wrong{text-decoration:line-through;color:#d0456b}
+  .right{color:var(--green-d);font-weight:bold}
+  .why{color:var(--soft);font-size:15px}
+  .cheer{text-align:center;font-family:"Jua";font-size:21px;color:var(--orange);margin-top:8px}
+
+  /* 내 글 모음 */
+  .hist-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .hist-head h2{margin:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .w-card{background:#fff;border:3px solid var(--line);border-radius:18px;padding:16px;cursor:pointer;box-shadow:var(--shadow);position:relative}
+  .w-card:hover{border-color:var(--yellow)}
+  .w-card h3{margin:0 0 4px;font-size:20px}
+  .w-card .date{color:var(--soft);font-size:14px}
+  .w-card .preview{font-size:16px;margin:8px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .w-card .badge{font-size:15px}
+  .w-card .del{position:absolute;top:10px;right:10px;background:transparent;font-size:18px;padding:4px 8px;color:#c9b9a0}
+  .w-card .del:hover{color:#d0456b}
+  .empty-hist{text-align:center;color:var(--soft);padding:50px}
+  .stat{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .stat div{background:#fff;border:3px solid var(--line);border-radius:16px;padding:10px 16px;font-size:16px}
+  .stat b{font-family:"Jua";font-size:24px;color:var(--green-d);margin-left:4px}
+
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;font-size:17px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌱 쑥쑥 글쓰기</h1>
+  <div class="who hidden" id="who">
+    <span id="who-name"></span>
+    <button id="logout">나가기</button>
+  </div>
+</header>
+<div class="demo-banner hidden" id="demo-banner">
+  지금은 <b>체험 모드</b>예요. 글은 이 컴퓨터에만 저장되고, 피드백은 연습용이에요. (index.html 의 CONFIG 를 채우면 진짜로 작동해요)
+</div>
+
+<!-- 로그인 -->
+<section id="login" class="card">
+  <div class="big">✏️</div>
+  <h2>글쓰기 친구에 어서 와요!</h2>
+  <p>처음 왔다면 이름과 비밀번호를 정하면 돼요.</p>
+  <label for="name">내 이름</label>
+  <input id="name" maxlength="20" placeholder="예) 김하늘" autocomplete="off" />
+  <label for="pin">비밀번호 (숫자 4개)</label>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" />
+  <button class="btn-main" id="login-btn">들어가기</button>
+</section>
+
+<!-- 메인 -->
+<main class="wrap hidden" id="app">
+  <div class="tabs">
+    <button class="tab on" data-tab="write">✏️ 글쓰기</button>
+    <button class="tab" data-tab="hist">📚 내 글 모음 <span id="count"></span></button>
+  </div>
+
+  <section id="tab-write" class="write-grid">
+    <div class="card">
+      <div class="editing hidden" id="editing">📝 예전에 쓴 글을 고치고 있어요</div>
+      <div class="jua" style="color:var(--soft);font-size:16px">무엇을 쓸지 모르겠다면? 글감을 눌러 봐요</div>
+      <div class="topics" id="topics"></div>
+      <input id="title" maxlength="60" placeholder="제목을 써 보세요" />
+      <textarea id="content" placeholder="여기에 글을 써 보세요.&#10;누가, 언제, 어디서, 무엇을 했는지 쓰고&#10;그때 내 마음이 어땠는지도 써 봐요!"></textarea>
+      <div class="meta"><span id="len">0글자</span><span id="sent">문장 0개</span></div>
+      <div class="actions">
+        <button class="btn-new" id="new-btn">새 글</button>
+        <button class="btn-save" id="save-btn">💾 저장</button>
+        <button class="btn-ai" id="ai-btn">✨ AI 선생님께 보여 주기</button>
+      </div>
+    </div>
+
+    <div class="card" id="fb-panel">
+      <div id="fb-empty">
+        <div class="big">🦉</div>
+        <p class="jua" style="font-size:20px;margin:6px 0">글을 다 쓰면<br>AI 선생님이 읽어 줄게요!</p>
+        <p style="font-size:15px">잘한 점과 더 멋지게 만드는 방법을 알려 줘요.</p>
+      </div>
+      <div id="fb-loading" class="loading hidden">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <p class="jua" style="font-size:20px">AI 선생님이 글을 꼼꼼히 읽고 있어요…</p>
+      </div>
+      <div id="fb-body" class="hidden"></div>
+    </div>
+  </section>
+
+  <section id="tab-hist" class="hidden">
+    <div class="hist-head"><h2>📚 내 글 모음</h2></div>
+    <div class="stat" id="stat"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+   설정 : Supabase 대시보드 > Project Settings > API 에서 복사
+   - SUPABASE_ANON_KEY 는 공개용 키(anon / publishable)라 GitHub 에 올려도 됩니다.
+   - AI(Gemini) API 키는 여기에 넣지 마세요! Supabase Secret 에 넣습니다.
+   ============================================================ */
+const CONFIG = {
+  SUPABASE_URL: "",        // 예) "https://abcdefgh.supabase.co"
+  SUPABASE_ANON_KEY: "",   // 예) "eyJhbGciOi..." 또는 "sb_publishable_..."
+  FUNCTION_NAME: "writing-feedback",
+};
+
+const DEMO = !CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_ANON_KEY;
+const sb = DEMO ? null : window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+
+const TOPICS = [
+  "내가 제일 좋아하는 음식", "주말에 있었던 일", "우리 가족을 소개해요", "내가 동물이 된다면",
+  "가장 기억에 남는 날", "친구와 다퉜다 화해한 일", "내가 만약 선생님이라면", "겨울에 하고 싶은 일",
+  "나의 보물", "10년 뒤의 나에게"
+];
+
+/* ---------------- 상태 ---------------- */
+let me = null;          // {name, pin}
+let writings = [];
+let currentId = null;   // 고치는 중인 글 id
+let currentFeedback = null;
+
+/* ---------------- 유틸 ---------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+function fmtDate(iso){ const d=new Date(iso); return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
+function countSentences(t){ return (t.match(/[^.!?。…\n]+[.!?。…]+/g)||[]).length; }
+function errMsg(e){ return (e && (e.message || e.error_description || e.details)) || "문제가 생겼어요. 다시 해 볼까요?"; }
+
+/* ---------------- 데이터 API ---------------- */
+const api = DEMO ? {
+  _all(){ try{ return JSON.parse(localStorage.getItem("ssuk-demo")||"{}"); }catch{ return {}; } },
+  _put(d){ try{ localStorage.setItem("ssuk-demo", JSON.stringify(d)); }catch{} },
+  async login(name,pin){
+    const d=this._all(); const u=d[name];
+    if(u && u.pin!==pin) throw new Error("이름이나 비밀번호가 맞지 않아요.");
+    if(!u){ d[name]={pin, writings:[]}; this._put(d); return {name, is_new:true}; }
+    return {name, is_new:false};
+  },
+  async list(){ return (this._all()[me.name]?.writings||[]).slice().sort((a,b)=>b.created_at.localeCompare(a.created_at)); },
+  async save({id,title,content,feedback}){
+    const d=this._all(); const arr=d[me.name].writings; const now=new Date().toISOString();
+    let w = id && arr.find(x=>x.id===id);
+    if(w){ Object.assign(w,{title,content,feedback,updated_at:now}); }
+    else { w={id:crypto.randomUUID?.()||String(Date.now()),title,content,feedback,created_at:now,updated_at:now}; arr.push(w); }
+    this._put(d); return w;
+  },
+  async remove(id){ const d=this._all(); d[me.name].writings=d[me.name].writings.filter(x=>x.id!==id); this._put(d); },
+  async feedback(title,content){
+    await new Promise(r=>setTimeout(r,1400));
+    const n=countSentences(content), len=content.replace(/\s/g,"").length;
+    return {
+      stars: len>200?5:len>80?4:3,
+      praise: `“${esc(title||"제목 없는 글")}”을 끝까지 써 낸 것이 정말 멋져요! 문장을 ${n}개나 써서 생각을 차근차근 전했어요.`,
+      good_points:["하고 싶은 이야기가 분명해요.","끝까지 포기하지 않고 썼어요."],
+      suggestions:[
+        {tip:"그때 내 마음이 어땠는지 한 문장 더 써 볼까요?", example:"그때 나는 가슴이 콩닥콩닥 뛰었다."},
+        {tip:"보고, 듣고, 냄새 맡은 것을 넣으면 글이 살아나요.", example:"고소한 냄새가 부엌 가득 퍼졌다."}
+      ],
+      spelling:[], next_challenge:"다음에는 흉내 내는 말(반짝반짝, 쿵쿵)을 두 개 넣어 봐요!",
+      cheer:"(체험 모드 피드백이에요) 오늘도 한 뼘 자랐어요! 🌱", care_message:""
+    };
+  }
+} : {
+  async login(name,pin){
+    const {data,error}=await sb.rpc("login_or_register",{p_name:name,p_pin:pin});
+    if(error) throw error; return data;
+  },
+  async list(){
+    const {data,error}=await sb.rpc("list_writings",{p_name:me.name,p_pin:me.pin});
+    if(error) throw error; return data||[];
+  },
+  async save({id,title,content,feedback}){
+    const {data,error}=await sb.rpc("save_writing",{p_name:me.name,p_pin:me.pin,p_title:title,p_content:content,p_feedback:feedback||null,p_id:id||null});
+    if(error) throw error; return data;
+  },
+  async remove(id){
+    const {error}=await sb.rpc("delete_writing",{p_name:me.name,p_pin:me.pin,p_id:id});
+    if(error) throw error;
+  },
+  async feedback(title,content){
+    const {data,error}=await sb.functions.invoke(CONFIG.FUNCTION_NAME,{body:{title,content}});
+    if(error){
+      let m=error.message;
+      try{ const j=await error.context.json(); if(j?.error) m=j.error; }catch{}
+      throw new Error(m);
+    }
+    if(data?.error) throw new Error(data.error);
+    return data;
+  }
+};
+
+/* ---------------- 로그인 ---------------- */
+async function doLogin(){
+  const name=$("name").value.trim(), pin=$("pin").value.trim();
+  if(!name) return toast("이름을 써 주세요!");
+  if(!/^\d{4}$/.test(pin)) return toast("비밀번호는 숫자 4개예요!");
+  $("login-btn").disabled=true;
+  try{
+    const r=await api.login(name,pin);
+    me={name:r.name||name,pin};
+    try{ sessionStorage.setItem("ssuk-me",JSON.stringify(me)); }catch{}
+    toast(r.is_new?`${me.name} 친구, 반가워요! 🎉`:`${me.name} 친구, 다시 왔군요! 😊`);
+    await enterApp();
+  }catch(e){ toast(errMsg(e)); }
+  finally{ $("login-btn").disabled=false; }
+}
+async function enterApp(){
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("who").classList.remove("hidden"); $("who-name").textContent=`🙂 ${me.name}`;
+  newWriting(); await loadList();
+}
+function logout(){
+  me=null; writings=[]; try{ sessionStorage.removeItem("ssuk-me"); }catch{}
+  $("app").classList.add("hidden"); $("who").classList.add("hidden");
+  $("login").classList.remove("hidden"); $("pin").value="";
+}
+
+/* ---------------- 글쓰기 ---------------- */
+function updateMeta(){
+  const t=$("content").value;
+  $("len").textContent=`${t.replace(/\s/g,"").length}글자`;
+  $("sent").textContent=`문장 ${countSentences(t)}개`;
+}
+function newWriting(){
+  currentId=null; currentFeedback=null;
+  $("title").value=""; $("content").value=""; $("editing").classList.add("hidden");
+  updateMeta(); showFeedback(null);
+}
+function openWriting(w){
+  currentId=w.id; currentFeedback=w.feedback||null;
+  $("title").value=w.title||""; $("content").value=w.content||"";
+  $("editing").classList.remove("hidden");
+  updateMeta(); showFeedback(currentFeedback); switchTab("write");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+async function save(feedback){
+  const title=$("title").value.trim(), content=$("content").value;
+  if(!content.trim()){ toast("글을 먼저 써 주세요!"); return null; }
+  const w=await api.save({id:currentId,title,content,feedback:feedback??currentFeedback});
+  currentId=w.id; $("editing").classList.remove("hidden");
+  await loadList(); return w;
+}
+async function onSave(){
+  $("save-btn").disabled=true;
+  try{ if(await save()) toast("저장했어요! 💾"); }catch(e){ toast(errMsg(e)); }
+  finally{ $("save-btn").disabled=false; }
+}
+async function onAI(){
+  const title=$("title").value.trim(), content=$("content").value;
+  if(content.replace(/\s/g,"").length<10) return toast("10글자 넘게 써 주면 읽어 줄게요!");
+  $("ai-btn").disabled=true;
+  $("fb-empty").classList.add("hidden"); $("fb-body").classList.add("hidden"); $("fb-loading").classList.remove("hidden");
+  try{
+    const fb=await api.feedback(title,content);
+    currentFeedback=fb; showFeedback(fb);
+    await save(fb); toast("피드백을 받고 글도 저장했어요! ✨");
+  }catch(e){
+    showFeedback(currentFeedback); toast(errMsg(e));
+  }finally{ $("ai-btn").disabled=false; }
+}
+
+/* ---------------- 피드백 표시 ---------------- */
+function showFeedback(fb){
+  $("fb-loading").classList.add("hidden");
+  if(!fb){ $("fb-empty").classList.remove("hidden"); $("fb-body").classList.add("hidden"); return; }
+  $("fb-empty").classList.add("hidden");
+  const s=Math.max(1,Math.min(5,Number(fb.stars)||4));
+  const li=(arr)=>(arr||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  let h=`<div class="stars">${"⭐".repeat(s)}</div><div class="stars-label">노력 도장 ${s}개!</div>`;
+  if(fb.care_message) h+=`<div class="fb-box care"><h3>💜 선생님이 하고 싶은 말</h3>${esc(fb.care_message)}</div>`;
+  h+=`<div class="fb-box praise"><h3>👏 잘했어요</h3>${esc(fb.praise)}${fb.good_points?.length?`<ul>${li(fb.good_points)}</ul>`:""}</div>`;
+  if(fb.suggestions?.length){
+    h+=`<div class="fb-box tips"><h3>💡 이렇게 하면 더 멋져요</h3><ul>${fb.suggestions.map(x=>
+      `<li>${esc(x.tip||x)}${x.example?`<span class="ex">예) ${esc(x.example)}</span>`:""}</li>`).join("")}</ul></div>`;
+  }
+  if(fb.spelling?.length){
+    h+=`<div class="fb-box spell"><h3>🔤 맞춤법 살펴보기</h3>${fb.spelling.map(x=>
+      `<div class="sp-row"><span class="wrong">${esc(x.wrong)}</span> → <span class="right">${esc(x.right)}</span>${x.why?`<span class="why">(${esc(x.why)})</span>`:""}</div>`).join("")}</div>`;
+  }else{
+    h+=`<div class="fb-box spell"><h3>🔤 맞춤법 살펴보기</h3>틀린 곳을 찾지 못했어요. 꼼꼼하게 썼네요!</div>`;
+  }
+  if(fb.next_challenge) h+=`<div class="fb-box next"><h3>🚀 다음 도전</h3>${esc(fb.next_challenge)}</div>`;
+  if(fb.cheer) h+=`<div class="cheer">${esc(fb.cheer)}</div>`;
+  h+=`<p style="text-align:center;font-size:14px;color:var(--soft);margin-top:14px">고쳐 쓴 다음 다시 보여 주면 또 읽어 줄게요!</p>`;
+  $("fb-body").innerHTML=h; $("fb-body").classList.remove("hidden");
+}
+
+/* ---------------- 내 글 모음 ---------------- */
+async function loadList(){
+  try{ writings=await api.list(); }catch(e){ toast(errMsg(e)); writings=[]; }
+  renderList();
+}
+function renderList(){
+  $("count").textContent=writings.length?`(${writings.length})`:"";
+  const total=writings.reduce((a,w)=>a+(w.content||"").replace(/\s/g,"").length,0);
+  const stars=writings.reduce((a,w)=>a+(Number(w.feedback?.stars)||0),0);
+  $("stat").innerHTML=`<div>쓴 글<b>${writings.length}</b>편</div><div>모두<b>${total.toLocaleString()}</b>글자</div><div>받은 도장<b>${stars}</b>개 ⭐</div>`;
+  if(!writings.length){ $("grid").innerHTML=`<div class="empty-hist" style="grid-column:1/-1"><div style="font-size:50px">📭</div>아직 저장한 글이 없어요.<br>첫 글을 써 볼까요?</div>`; return; }
+  $("grid").innerHTML=writings.map(w=>`
+    <div class="w-card" data-id="${esc(w.id)}">
+      <button class="del" data-del="${esc(w.id)}" title="지우기">✕</button>
+      <h3>${esc(w.title||"제목 없음")}</h3>
+      <div class="date">${fmtDate(w.created_at)}</div>
+      <div class="preview">${esc(w.content)}</div>
+      <div class="badge">${w.feedback?`${"⭐".repeat(Math.max(1,Math.min(5,Number(w.feedback.stars)||4)))} 피드백 받음`:"✏️ 아직 피드백 전"}</div>
+    </div>`).join("");
+}
+async function onGridClick(e){
+  const del=e.target.closest("[data-del]");
+  if(del){
+    e.stopPropagation();
+    if(!confirm("이 글을 정말 지울까요? 지우면 되돌릴 수 없어요.")) return;
+    try{ await api.remove(del.dataset.del); if(currentId===del.dataset.del) newWriting(); await loadList(); toast("지웠어요."); }
+    catch(err){ toast(errMsg(err)); }
+    return;
+  }
+  const card=e.target.closest(".w-card");
+  if(card){ const w=writings.find(x=>String(x.id)===card.dataset.id); if(w) openWriting(w); }
+}
+
+/* ---------------- 탭 ---------------- */
+function switchTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===name));
+  $("tab-write").classList.toggle("hidden",name!=="write");
+  $("tab-hist").classList.toggle("hidden",name!=="hist");
+}
+
+/* ---------------- 시작 ---------------- */
+$("topics").innerHTML=TOPICS.map(t=>`<button class="chip">${esc(t)}</button>`).join("");
+$("topics").addEventListener("click",e=>{ const c=e.target.closest(".chip"); if(c){ $("title").value=c.textContent; $("content").focus(); }});
+$("login-btn").addEventListener("click",doLogin);
+$("pin").addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+$("name").addEventListener("keydown",e=>{ if(e.key==="Enter") $("pin").focus(); });
+$("pin").addEventListener("input",e=>{ e.target.value=e.target.value.replace(/\D/g,"").slice(0,4); });
+$("logout").addEventListener("click",logout);
+$("content").addEventListener("input",updateMeta);
+$("new-btn").addEventListener("click",()=>{ newWriting(); toast("새 글을 시작해요!"); });
+$("save-btn").addEventListener("click",onSave);
+$("ai-btn").addEventListener("click",onAI);
+$("grid").addEventListener("click",onGridClick);
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchTab(t.dataset.tab)));
+if(DEMO) $("demo-banner").classList.remove("hidden");
+
+(async()=>{
+  try{ const saved=JSON.parse(sessionStorage.getItem("ssuk-me")||"null"); if(saved){ me=saved; await enterApp(); } }catch{}
+})();
+</script>
+</body>
+</html>
